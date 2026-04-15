@@ -3,119 +3,151 @@ import aiohttp
 import time
 
 
-# ---------- FUNCIONES PARA CADA API ----------
-
-async def fetch_json(session, url, nombre_api):
+# --------------------------------------------------
+# FUNCIÓN GENERAL PARA HACER PETICIONES
+# --------------------------------------------------
+async def pedir_json(session, url, nombre_api, headers=None):
     try:
-        async with session.get(url, timeout=aiohttp.ClientTimeout(total=5)) as response:
+        timeout = aiohttp.ClientTimeout(total=5)
+
+        async with session.get(url, headers=headers, timeout=timeout) as response:
             response.raise_for_status()
             data = await response.json()
-            return {"api": nombre_api, "ok": True, "data": data}
+            return {"ok": True, "api": nombre_api, "data": data}
+
     except asyncio.TimeoutError:
-        return {"api": nombre_api, "ok": False, "error": "Timeout: la petición tardó demasiado"}
+        return {"ok": False, "api": nombre_api, "error": "Timeout: tardó demasiado"}
     except aiohttp.ClientError as e:
-        return {"api": nombre_api, "ok": False, "error": f"Error de cliente: {e}"}
+        return {"ok": False, "api": nombre_api, "error": f"Error de conexión: {e}"}
     except Exception as e:
-        return {"api": nombre_api, "ok": False, "error": f"Error inesperado: {e}"}
+        return {"ok": False, "api": nombre_api, "error": f"Error inesperado: {e}"}
 
 
-async def chuck_norris(session):
+# --------------------------------------------------
+# FUNCIONES DE CADA API
+# --------------------------------------------------
+async def obtener_chuck(session):
     url = "https://api.chucknorris.io/jokes/random"
-    resultado = await fetch_json(session, url, "Chuck Norris")
+    resultado = await pedir_json(session, url, "Chuck Norris")
+
     if resultado["ok"]:
         chiste = resultado["data"].get("value", "No se encontró chiste")
-        return f" Chuck Norris: {chiste}"
-    return f" Chuck Norris: ERROR -> {resultado['error']}"
+        return f"Chuck Norris:\n   {chiste}"
+    else:
+        return f"Chuck Norris:\n   ERROR -> {resultado['error']}"
 
 
-async def dog_api(session):
+async def obtener_perro(session):
     url = "https://dog.ceo/api/breeds/image/random"
-    resultado = await fetch_json(session, url, "Dog API")
+    resultado = await pedir_json(session, url, "Dog API")
+
     if resultado["ok"]:
         imagen = resultado["data"].get("message", "No se encontró imagen")
-        return f" Perro: {imagen}"
-    return f" Perro: ERROR -> {resultado['error']}"
+        return f"Foto de perro:\n   {imagen}"
+    else:
+        return f"Foto de perro:\n   ERROR -> {resultado['error']}"
 
 
-async def cat_fact(session):
+async def obtener_gato(session):
     url = "https://catfact.ninja/fact"
-    resultado = await fetch_json(session, url, "Cat Fact")
+    resultado = await pedir_json(session, url, "Cat Fact")
+
     if resultado["ok"]:
         dato = resultado["data"].get("fact", "No se encontró dato")
-        return f" Gato: {dato}"
-    return f" Gato: ERROR -> {resultado['error']}"
+        return f"Dato sobre gatos:\n   {dato}"
+    else:
+        return f"Dato sobre gatos:\n   ERROR -> {resultado['error']}"
 
 
-async def chiste_es(session):
+async def obtener_dad_joke(session):
     url = "https://icanhazdadjoke.com/"
     headers = {"Accept": "application/json"}
-    try:
-        async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=5)) as response:
-            response.raise_for_status()
-            data = await response.json()
-            chiste = data.get("joke", "No se encontró chiste")
-            return f" Dad joke: {chiste}"
-    except asyncio.TimeoutError:
-        return " Dad joke: ERROR -> Timeout"
-    except aiohttp.ClientError as e:
-        return f" Dad joke: ERROR -> {e}"
-    except Exception as e:
-        return f" Dad joke: ERROR -> {e}"
+    resultado = await pedir_json(session, url, "Dad Joke", headers=headers)
+
+    if resultado["ok"]:
+        chiste = resultado["data"].get("joke", "No se encontró chiste")
+        return f"Dad Joke:\n   {chiste}"
+    else:
+        return f"Dad Joke:\n   ERROR -> {resultado['error']}"
 
 
-async def age_prediction(session, nombre):
+async def obtener_edad(session, nombre):
     url = f"https://api.agify.io?name={nombre}"
-    resultado = await fetch_json(session, url, "Agify")
+    resultado = await pedir_json(session, url, "Agify")
+
     if resultado["ok"]:
         edad = resultado["data"].get("age", "desconocida")
-        nombre_resp = resultado["data"].get("name", nombre)
-        return f" Edad estimada para {nombre_resp}: {edad}"
-    return f" Edad estimada: ERROR -> {resultado['error']}"
+        nombre_api = resultado["data"].get("name", nombre)
+        return f"Predicción de edad:\n   {nombre_api} podría tener {edad} años"
+    else:
+        return f"Predicción de edad:\n   ERROR -> {resultado['error']}"
 
 
-async def joke_official(session):
+async def obtener_chiste_corto(session):
     url = "https://official-joke-api.appspot.com/random_joke"
-    resultado = await fetch_json(session, url, "Official Joke API")
+    resultado = await pedir_json(session, url, "Official Joke API")
+
     if resultado["ok"]:
-        setup = resultado["data"].get("setup", "")
-        punchline = resultado["data"].get("punchline", "")
-        return f" Chiste corto: {setup} - {punchline}"
-    return f" Chiste corto: ERROR -> {resultado['error']}"
+        setup = resultado["data"].get("setup", "Sin inicio")
+        punchline = resultado["data"].get("punchline", "Sin final")
+        return f"Chiste corto:\n   {setup}\n   {punchline}"
+    else:
+        return f"Chiste corto:\n   ERROR -> {resultado['error']}"
 
 
-# ---------- FUNCIÓN PRINCIPAL ----------
-
+# --------------------------------------------------
+# FUNCIÓN PRINCIPAL
+# --------------------------------------------------
 async def main():
+    print("\n" + "=" * 60)
+    print("        PANEL DE APIs ASÍNCRONAS")
+    print("=" * 60)
+    print("Consultando varias APIs al mismo tiempo...\n")
+
     inicio = time.perf_counter()
 
     async with aiohttp.ClientSession() as session:
         tareas = [
-            chuck_norris(session),
-            dog_api(session),
-            cat_fact(session),
-            chiste_es(session),
-            age_prediction(session, "fausto"),
-            joke_official(session),
+            obtener_chuck(session),
+            obtener_perro(session),
+            obtener_gato(session),
+            obtener_dad_joke(session),
+            obtener_edad(session, "fausto"),
+            obtener_chiste_corto(session)
         ]
 
         resultados = await asyncio.gather(*tareas, return_exceptions=True)
 
     fin = time.perf_counter()
 
+    print("\n" + "-" * 60)
+    print("CHISTES")
+    print("-" * 60)
+    print(resultados[0])
+    print()
+    print(resultados[3])
+    print()
+    print(resultados[5])
+
+    print("\n" + "-" * 60)
+    print("ANIMALES")
+    print("-" * 60)
+    print(resultados[1])
+    print()
+    print(resultados[2])
+
+    print("\n" + "-" * 60)
+    print("CURIOSIDAD")
+    print("-" * 60)
+    print(resultados[4])
+
     print("\n" + "=" * 60)
-    print(" RESULTADOS DE LAS APIs ASÍNCRONAS ")
-    print("=" * 60)
-
-    for i, resultado in enumerate(resultados, start=1):
-        if isinstance(resultado, Exception):
-            print(f"{i}. ERROR inesperado -> {resultado}")
-        else:
-            print(f"{i}. {resultado}")
-
-    print("=" * 60)
-    print(f"Tiempo total: {fin - inicio:.2f} segundos")
+    print(f"Tiempo total de ejecución: {fin - inicio:.2f} segundos")
     print("=" * 60)
 
 
+# --------------------------------------------------
+# EJECUCIÓN DEL PROGRAMA
+# --------------------------------------------------
 if __name__ == "__main__":
     asyncio.run(main())
