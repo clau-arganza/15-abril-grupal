@@ -8,7 +8,7 @@ import time
 # --------------------------------------------------
 async def pedir_json(session, url, nombre_api, headers=None):
     try:
-        timeout = aiohttp.ClientTimeout(total=5)
+        timeout = aiohttp.ClientTimeout(total=10)
 
         async with session.get(url, headers=headers, timeout=timeout) as response:
             response.raise_for_status()
@@ -33,8 +33,7 @@ async def obtener_chuck(session):
     if resultado["ok"]:
         chiste = resultado["data"].get("value", "No se encontró chiste")
         return f"Chuck Norris:\n   {chiste}"
-    else:
-        return f"Chuck Norris:\n   ERROR -> {resultado['error']}"
+    return f"Chuck Norris:\n   ERROR -> {resultado['error']}"
 
 
 async def obtener_perro(session):
@@ -44,8 +43,7 @@ async def obtener_perro(session):
     if resultado["ok"]:
         imagen = resultado["data"].get("message", "No se encontró imagen")
         return f"Foto de perro:\n   {imagen}"
-    else:
-        return f"Foto de perro:\n   ERROR -> {resultado['error']}"
+    return f"Foto de perro:\n   ERROR -> {resultado['error']}"
 
 
 async def obtener_gato(session):
@@ -55,20 +53,18 @@ async def obtener_gato(session):
     if resultado["ok"]:
         dato = resultado["data"].get("fact", "No se encontró dato")
         return f"Dato sobre gatos:\n   {dato}"
-    else:
-        return f"Dato sobre gatos:\n   ERROR -> {resultado['error']}"
+    return f"Dato sobre gatos:\n   ERROR -> {resultado['error']}"
 
 
 async def obtener_dad_joke(session):
     url = "https://icanhazdadjoke.com/"
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", "User-Agent": "Mozilla/5.0"}
     resultado = await pedir_json(session, url, "Dad Joke", headers=headers)
 
     if resultado["ok"]:
         chiste = resultado["data"].get("joke", "No se encontró chiste")
         return f"Dad Joke:\n   {chiste}"
-    else:
-        return f"Dad Joke:\n   ERROR -> {resultado['error']}"
+    return f"Dad Joke:\n   ERROR -> {resultado['error']}"
 
 
 async def obtener_edad(session, nombre):
@@ -79,8 +75,7 @@ async def obtener_edad(session, nombre):
         edad = resultado["data"].get("age", "desconocida")
         nombre_api = resultado["data"].get("name", nombre)
         return f"Predicción de edad:\n   {nombre_api} podría tener {edad} años"
-    else:
-        return f"Predicción de edad:\n   ERROR -> {resultado['error']}"
+    return f"Predicción de edad:\n   ERROR -> {resultado['error']}"
 
 
 async def obtener_chiste_corto(session):
@@ -91,8 +86,7 @@ async def obtener_chiste_corto(session):
         setup = resultado["data"].get("setup", "Sin inicio")
         punchline = resultado["data"].get("punchline", "Sin final")
         return f"Chiste corto:\n   {setup}\n   {punchline}"
-    else:
-        return f"Chiste corto:\n   ERROR -> {resultado['error']}"
+    return f"Chiste corto:\n   ERROR -> {resultado['error']}"
 
 
 # --------------------------------------------------
@@ -106,13 +100,15 @@ async def main():
 
     inicio = time.perf_counter()
 
-    async with aiohttp.ClientSession() as session:
+    connector = aiohttp.TCPConnector(ssl=False)
+
+    async with aiohttp.ClientSession(connector=connector) as session:
         tareas = [
             obtener_chuck(session),
             obtener_perro(session),
             obtener_gato(session),
             obtener_dad_joke(session),
-            obtener_edad(session, "fausto"),
+            obtener_edad(session, "claudia"),
             obtener_chiste_corto(session)
         ]
 
@@ -146,8 +142,5 @@ async def main():
     print("=" * 60)
 
 
-# --------------------------------------------------
-# EJECUCIÓN DEL PROGRAMA
-# --------------------------------------------------
 if __name__ == "__main__":
     asyncio.run(main())
